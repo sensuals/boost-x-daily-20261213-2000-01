@@ -18,10 +18,11 @@ if (!Array.isArray(posts) || posts.length === 0 || posts.length > 4) {
   throw new Error("expected a list of one to four post addresses");
 }
 
-const pattern = /^https:\/\/(?:x|twitter)\.com\/[A-Za-z0-9_]+\/status\/[0-9]+$/;
+const addressPattern =
+  /^https:\/\/(?:x|twitter)\.com\/[A-Za-z0-9_]+\/status\/[0-9]+$/;
 const seen = new Set<string>();
 for (const entry of posts) {
-  if (typeof entry !== "string" || !pattern.test(entry)) {
+  if (typeof entry !== "string" || !addressPattern.test(entry)) {
     throw new Error(`bad post address: ${String(entry)}`);
   }
   if (seen.has(entry)) {
