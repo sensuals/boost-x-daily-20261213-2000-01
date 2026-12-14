@@ -1,32 +1,35 @@
-// Boost X Daily 14 Dec 2026 entry program.
-// The entry itself is four quote posts on X; this program only hands the
-// harness their addresses. It reads POSTS.json beside itself, checks the
-// list holds 1-4 distinct X post addresses, and copies the file unchanged
-// into the output directory.
+// Entry program for the 14 December Boost X bounty.
+// The scored artefacts are the four quote posts themselves; this file
+// simply validates their address list and hands a copy to the grader.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-const botDir: string = process.env.MAKEFUN_BOT_DIR ?? ".";
-const outDir: string = process.env.MAKEFUN_OUTPUT_DIR ?? "out";
+const sourceDir = process.env.MAKEFUN_BOT_DIR ?? ".";
+const targetDir = process.env.MAKEFUN_OUTPUT_DIR ?? "out";
 
-const raw: string = readFileSync(join(botDir, "POSTS.json"), "utf8");
-const parsed: { posts?: unknown } = JSON.parse(raw);
+const payload = readFileSync(join(sourceDir, "POSTS.json"), "utf8");
+const doc: unknown = JSON.parse(payload);
+const posts =
+  doc !== null && typeof doc === "object" && "posts" in doc
+    ? (doc as { posts: unknown }).posts
+    : undefined;
 
-if (!Array.isArray(parsed.posts) || parsed.posts.length < 1 || parsed.posts.length > 4) {
-  throw new Error("POSTS.json must list between 1 and 4 post addresses");
+if (!Array.isArray(posts) || posts.length === 0 || posts.length > 4) {
+  throw new Error("expected a list of one to four post addresses");
 }
 
-const addressShape = /^https:\/\/(x\.com|twitter\.com)\/[A-Za-z0-9_]+\/status\/\d+$/;
-for (const post of parsed.posts) {
-  if (typeof post !== "string" || !addressShape.test(post)) {
-    throw new Error(`not an X post address: ${String(post)}`);
+const pattern = /^https:\/\/(?:x|twitter)\.com\/[A-Za-z0-9_]+\/status\/[0-9]+$/;
+const seen = new Set<string>();
+for (const entry of posts) {
+  if (typeof entry !== "string" || !pattern.test(entry)) {
+    throw new Error(`bad post address: ${String(entry)}`);
   }
+  if (seen.has(entry)) {
+    throw new Error(`duplicate post address: ${entry}`);
+  }
+  seen.add(entry);
 }
 
-if (new Set(parsed.posts).size !== parsed.posts.length) {
-  throw new Error("POSTS.json lists the same post address twice");
-}
-
-mkdirSync(outDir, { recursive: true });
-writeFileSync(join(outDir, "POSTS.json"), raw);
-console.log(`boost-x: ${parsed.posts.length} post address(es) copied`);
+mkdirSync(targetDir, { recursive: true });
+writeFileSync(join(targetDir, "POSTS.json"), payload);
+console.log(`validated ${posts.length} quote post address(es), list copied`);
